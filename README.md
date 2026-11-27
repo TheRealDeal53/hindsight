@@ -6,7 +6,7 @@ Hindsight is a sprint-retro board built so the first opinion in the room doesn't
 2. **Reveal, then vote.** The facilitator reveals every card at once. Each person gets a fixed vote budget. Votes are private: people see totals, not who voted for what.
 3. **Discuss.** Cards are ranked by votes. Claude groups the revealed cards into themes and suggests action items, and a person has to accept each suggestion before it counts.
 
-Live: `https://hindsight.app.space` (after `npx deepspace deploy`)
+Live: `https://hindsight-retro.app.space` (after `npx deepspace deploy`)
 
 ## Why it's built this way: the server enforces the privacy
 
@@ -58,7 +58,7 @@ A smaller tradeoff: **the link is the invite.** Anyone signed in who has the URL
 npm install
 npx deepspace dev start          # http://localhost:5173
 npx deepspace test run all       # smoke + api + multi-user retro e2e
-npx deepspace deploy             # → https://hindsight.app.space
+npx deepspace deploy             # → https://hindsight-retro.app.space
 ```
 
 `tests/retro-details.spec.ts` covers the secondary flows: editing and deleting cards, unvoting, accepting and dismissing AI suggestions, the Markdown export, deleting a board while someone else is viewing it, no horizontal overflow at phone width, and no page errors. It also checks that a real AI response doesn't leak internal card aliases.
