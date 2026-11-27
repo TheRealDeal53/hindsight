@@ -67,6 +67,41 @@ async function shareBoardRows(tools: ActionTools, boardId: string, participants:
   }
 }
 
+/** Creates a board with the caller as facilitator and only participant. */
+const createBoard: ActionHandler<Env> = async ({ userId, params, tools }) => {
+  const title = typeof params.title === 'string' ? params.title.trim().slice(0, 80) : ''
+  if (!title) return fail('Give the retro a name')
+  const votes = Math.round(Number(params.votesPerPerson))
+  const votesPerPerson = Number.isFinite(votes) ? Math.min(10, Math.max(1, votes)) : 3
+  const r = await tools.create('boards', {
+    title,
+    phase: 'write',
+    facilitatorId: userId,
+    participants: [userId],
+    votesPerPerson,
+    summary: null,
+  })
+  if (!r.success) return r
+  return { success: true, data: { boardId: r.data.recordId } }
+}
+
+/** Adds an action item; only board participants can. */
+const addActionItem: ActionHandler<Env> = async ({ userId, params, tools }) => {
+  const boardId = str(params.boardId)
+  const text = typeof params.text === 'string' ? params.text.trim().slice(0, 200) : ''
+  if (!boardId || !text) return fail('Write the action item first')
+  const board = await loadBoard(tools, boardId)
+  if ('success' in board) return board
+  if (!isParticipant(board, userId)) return fail('Join the board first')
+  return tools.create('actionItems', {
+    boardId,
+    text,
+    status: 'accepted',
+    source: 'human',
+    viewers: board.data.participants,
+  })
+}
+
 /** The board link is the invite: anyone signed in with the id can join. */
 const joinBoard: ActionHandler<Env> = async ({ userId, params, tools }) => {
   const boardId = str(params.boardId)
@@ -296,6 +331,8 @@ const deleteBoard: ActionHandler<Env> = async ({ userId, params, tools }) => {
 }
 
 export const actions: Record<string, ActionHandler<Env>> = {
+  createBoard,
+  addActionItem,
   joinBoard,
   advancePhase,
   castVote,

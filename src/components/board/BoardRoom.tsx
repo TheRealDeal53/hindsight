@@ -606,22 +606,22 @@ function RankedCard({ card, count, mine }: { card: RecordData<Card>; count: numb
 }
 
 function ActionItems({ board, items }: { board: RecordData<Board>; items: RecordData<ActionItem>[] }) {
-  const { ready, create, put, remove } = useMutations<ActionItem>('actionItems')
+  const { ready, put, remove } = useMutations<ActionItem>('actionItems')
+  const { error } = useToast()
   const [text, setText] = useState('')
   const suggested = items.filter((i) => i.data.status === 'suggested')
   const committed = items.filter((i) => i.data.status !== 'suggested')
 
-  function add() {
+  async function add() {
     const value = text.trim()
     if (!value) return
-    void create({
-      boardId: board.recordId,
-      text: value.slice(0, 200),
-      status: 'accepted',
-      source: 'human',
-      viewers: board.data.participants ?? [],
-    })
     setText('')
+    try {
+      await runAction('addActionItem', { boardId: board.recordId, text: value })
+    } catch (err) {
+      setText(value)
+      error('Action item not added', err instanceof Error ? err.message : undefined)
+    }
   }
 
   return (
@@ -682,7 +682,7 @@ function ActionItems({ board, items }: { board: RecordData<Board>; items: Record
         className="mt-4 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          add()
+          void add()
         }}
       >
         <input

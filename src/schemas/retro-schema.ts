@@ -6,7 +6,7 @@ const participantsOnly = {
   admin: { read: true, create: true, update: true, delete: true },
 } as const
 
-/** Visible to the facilitator and participants; all updates go through server actions. */
+/** Visible to the facilitator and participants; created and changed only through server actions. */
 export const boardsSchema: CollectionSchema = {
   name: 'boards',
   columns: [
@@ -27,7 +27,7 @@ export const boardsSchema: CollectionSchema = {
   ownerField: 'facilitatorId',
   collaboratorsField: 'participants',
   permissions: {
-    member: { read: 'collaborator', create: true, update: false, delete: false },
+    member: { read: 'collaborator', create: false, update: false, delete: false },
     admin: { read: true, create: true, update: true, delete: true },
   },
 }
@@ -106,7 +106,7 @@ export const actionItemsSchema: CollectionSchema = {
   ],
   collaboratorsField: 'viewers',
   permissions: {
-    member: { read: 'collaborator', create: true, update: 'collaborator', delete: 'collaborator' },
+    member: { read: 'collaborator', create: false, update: 'collaborator', delete: 'collaborator' },
     admin: { read: true, create: true, update: true, delete: true },
   },
 }

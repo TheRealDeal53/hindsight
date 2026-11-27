@@ -1,8 +1,9 @@
 /** Boards you facilitate or joined, and the new-retro form. */
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { AuthOverlay, useAuth, useMutations, useQuery } from 'deepspace'
+import { AuthOverlay, useAuth, useQuery } from 'deepspace'
 import { Button, Input, Label, useToast } from '@/components/ui'
+import { runAction } from '../../lib/actions-client'
 import { PHASES, type Board } from '../../lib/retro'
 
 export default function HomePage() {
@@ -30,7 +31,6 @@ function SignedOut() {
 function Dashboard() {
   const { userId } = useAuth()
   const { records, status } = useQuery<Board>('boards', { orderBy: 'createdAt', orderDir: 'desc' })
-  const { ready, createConfirmed } = useMutations<Board>('boards')
   const [title, setTitle] = useState('')
   const [votes, setVotes] = useState(3)
   const [busy, setBusy] = useState(false)
@@ -42,15 +42,8 @@ function Dashboard() {
     if (!userId || !title.trim()) return
     setBusy(true)
     try {
-      const id = await createConfirmed({
-        title: title.trim().slice(0, 80),
-        phase: 'write',
-        facilitatorId: userId,
-        participants: [userId],
-        votesPerPerson: Math.min(10, Math.max(1, votes)),
-        summary: null,
-      })
-      navigate(`/b/${id}`)
+      const { boardId } = await runAction<{ boardId: string }>('createBoard', { title, votesPerPerson: votes })
+      navigate(`/b/${boardId}`)
     } catch (err) {
       error('Could not create the board', err instanceof Error ? err.message : undefined)
     } finally {
@@ -120,7 +113,7 @@ function Dashboard() {
                 onChange={(e) => setVotes(Number(e.target.value))}
               />
             </div>
-            <Button type="submit" className="mt-6 w-full" disabled={!ready || busy || !title.trim()} loading={busy}>
+            <Button type="submit" className="mt-6 w-full" disabled={busy || !title.trim()} loading={busy}>
               Create board
             </Button>
             <p className="mt-3 text-xs text-muted-foreground">You’ll be the facilitator: you reveal cards and move phases.</p>

@@ -16,7 +16,7 @@ A retro tool that hides cards with CSS isn't really blind, because anyone can re
 | --- | --- |
 | Hidden cards never leave the server | `cards` has `read: 'collaborator'` with `collaboratorsField: 'viewers'`. A card is created with `viewers: []`, so the Durable Object sends it only to its author. |
 | Reveal happens all at once | The `advancePhase` action checks that the caller is the facilitator. It then copies the board's participants into every card's `viewers` and flips the phase, all in the same request. |
-| Only the facilitator changes phase | `boards.update` is `false` for members. Every board change goes through an action that checks `facilitatorId === userId`, and the user id comes from the verified JWT. |
+| Only the facilitator changes phase | `boards.create` and `boards.update` are `false` for members. Boards are created by `createBoard` (the caller becomes the only participant), and every later change goes through an action that checks `facilitatorId === userId`, where the user id comes from the verified JWT. |
 | Vote budget and anonymity | `votes` has `create: false` and `read: 'own'`. Only `castVote` can write a vote, and it checks the phase, membership and budget. `uniqueOn: ['cardId','voterId']` stops double votes even if two requests race. Totals live in `tallies`, which only actions can write. Tallies are recounted from `votes` each time rather than incremented, so they can't drift. |
 | Boards are private to people with the link | `boards.read` is `'collaborator'` over `participants`. Opening `/b/:id` calls `joinBoard`, so the link works as the invite. People who never opened the link don't get the board, not even in their list. |
 | AI never sees drafts | `synthesize` asks for `status: 'revealed'` cards only. Card text goes in as untrusted content (the system prompt tells Claude not to follow instructions inside cards). The output is parsed, clamped and mapped back to real card ids. |
@@ -24,7 +24,7 @@ A retro tool that hides cards with CSS isn't really blind, because anyone can re
 ## DeepSpace features used
 
 - **RecordRoom collections + RBAC** (`src/schemas/retro-schema.ts`): `collaborator` read levels, `ownerField`, `userBound`, `immutable`, `uniqueOn`, and JSON columns.
-- **Server actions** (`src/actions/index.ts`): six actions: `joinBoard`, `advancePhase`, `castVote`, `removeVote`, `synthesize`, `deleteBoard`. Each one loads the board and checks the caller before writing, because actions run with RBAC turned off.
+- **Server actions** (`src/actions/index.ts`): eight actions: `createBoard`, `joinBoard`, `advancePhase`, `castVote`, `removeVote`, `addActionItem`, `synthesize`, `deleteBoard`. Each one loads the board and checks the caller before writing, because actions run with RBAC turned off.
 - **Realtime sync** (`useQuery` / `useMutations`): phases, reveals, tallies and action items show up live for everyone on the board.
 - **PresenceRoom** (`usePresenceRoom('board:<id>')`): avatars, a "writing…" dot, and per-person hidden-card counts. This data is ephemeral and kept in memory only, so it isn't stored as records.
 - **Integration proxy, `anthropic/chat-completion`** (`claude-haiku-4-5`): theme grouping and suggested action items. It's billed to the owner (`src/integrations.ts`) with no API key in the repo. Spend is limited three ways: sign-in is required, only the facilitator can run it, and each board has a 20 s cooldown and a cap of 8 runs. The cooldown slot is claimed *before* the slow call, so a double-click can't be billed twice.
@@ -60,5 +60,7 @@ npx deepspace dev start          # http://localhost:5173
 npx deepspace test run all       # smoke + api + multi-user retro e2e
 npx deepspace deploy             # → https://hindsight.app.space
 ```
+
+`tests/retro-details.spec.ts` covers the secondary flows: editing and deleting cards, unvoting, accepting and dismissing AI suggestions, the Markdown export, deleting a board while someone else is viewing it, no horizontal overflow at phone width, and no page errors. It also checks that a real AI response doesn't leak internal card aliases.
 
 `tests/retro.spec.ts` runs the full flow with three real accounts. It checks that hidden cards don't reach other participants, that forged `advancePhase` and over-budget `castVote` calls from a non-facilitator are refused by the server, that someone who hasn't joined can't see the board, that tallies sync live, and that the real Claude call produces themes. It needs three accounts: `npx deepspace test accounts create --email <name>@deepspace.test --password-stdin`.
