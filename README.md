@@ -6,7 +6,7 @@ Hindsight is a sprint-retro board built so the first opinion in the room doesn't
 2. **Reveal, then vote.** The facilitator reveals every card at once. Each person gets a fixed vote budget. Votes are private: people see totals, not who voted for what.
 3. **Discuss.** Cards are ranked by votes. Claude groups the revealed cards into themes and suggests action items, and a person has to accept each suggestion before it counts.
 
-Live: `https://hindsight-retro.app.space` (after `npx deepspace deploy`)
+**Live:** https://hindsight-retro.app.space · **Repo:** https://github.com/TheRealDeal53/hindsight
 
 ## Why it's built this way: the server enforces the privacy
 
