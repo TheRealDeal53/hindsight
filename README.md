@@ -26,7 +26,7 @@ A retro tool that hides cards with CSS isn't really blind, because anyone can re
 ## DeepSpace features used
 
 - **RecordRoom collections + RBAC** (`src/schemas/retro-schema.ts`): `collaborator` read levels, `ownerField`, `userBound`, `immutable`, `uniqueOn`, and JSON columns.
-- **Server actions** (`src/actions/index.ts`): eight actions: `createBoard`, `joinBoard`, `advancePhase`, `castVote`, `removeVote`, `addActionItem`, `synthesize`, `deleteBoard`. Each one loads the board and checks the caller before writing, because actions run with RBAC turned off.
+- **Server actions** (`src/actions/index.ts`): ten actions: `createBoard`, `joinBoard`, `advancePhase`, `castVote`, `removeVote`, `addActionItem`, `synthesize`, `linkRepo`, `emailRecap`, `deleteBoard`. Each one loads the board and checks the caller before writing, because actions run with RBAC turned off.
 - **Realtime sync** (`useQuery` / `useMutations`): phases, reveals, tallies and action items show up live for everyone on the board.
 - **PresenceRoom** (`usePresenceRoom('board:<id>')`): avatars, a "writing…" dot, and per-person hidden-card counts. This data is ephemeral and kept in memory only, so it isn't stored as records.
 - **Three integrations through the proxy**, all billed to the owner (`src/integrations.ts`), with no API keys in the repo. Each runs only inside a facilitator-only server action with a cooldown and a per-board cap. The slot is claimed *before* the slow call, so a double-click can't be billed twice.
