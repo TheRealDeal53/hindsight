@@ -43,6 +43,11 @@ test('sprint context from GitHub and recap email', async ({ users }) => {
   await alice.page.getByRole('button', { name: 'Link', exact: true }).click()
   await expect(alice.page.getByText('Use the form owner/repo')).toBeVisible({ timeout: 15_000 })
 
+  // A repo that doesn't exist: readable error, and the facilitator can retry right away.
+  await alice.page.getByLabel('GitHub repo').fill('hindsight-no-such-owner-zz9/nope')
+  await alice.page.getByRole('button', { name: 'Link', exact: true }).click()
+  await expect(alice.page.getByText('It has to be a public repo')).toBeVisible({ timeout: 30_000 })
+
   // A real public repo: merged PRs show up for both people.
   await alice.page.getByLabel('GitHub repo').fill('https://github.com/vitejs/vite')
   await alice.page.getByRole('button', { name: 'Link', exact: true }).click()
@@ -84,7 +89,13 @@ test('sprint context from GitHub and recap email', async ({ users }) => {
   await expect(alice.page.getByTestId('action-items')).toBeVisible({ timeout: 15_000 })
   await expect(alice.page.getByTestId('sprint-context')).toBeVisible()
 
-  // Claude groups the cards with the PR list as context.
+  // Nothing to send yet: no themes and no committed action items.
+  expect(await callAction(alice.page, aliceToken(), 'emailRecap', { boardId })).toMatchObject({
+    success: false,
+    error: 'Group themes or add an action item first',
+  })
+
+  // The AI groups the cards with the PR list as context.
   await alice.page.getByTestId('synthesize').click()
   await expect(bob.page.getByTestId('themes')).toBeVisible({ timeout: 60_000 })
 

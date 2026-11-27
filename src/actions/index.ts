@@ -21,6 +21,7 @@ import {
   type Theme,
 } from '../lib/retro'
 import { buildRecapEmail } from './recap-email'
+import { parseRepo, stripAliases } from './text'
 
 type Envelope<T> = { recordId: string; data: T; createdBy: string }
 type Fail = { success: false; error: string }
@@ -227,16 +228,6 @@ function parseModelJson(text: string): ModelOutput | null {
   }
 }
 
-/** Removes card aliases like "c4" that the model sometimes leaks into its text. */
-function stripAliases(text: string): string {
-  return text
-    .replace(/\(\s*\d+\s+votes?\s*\)/g, '')
-    .replace(/\(?\bc\d+(?:\s*(?:,|and|&)\s*c\d+)*\b\)?/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([,.;:])/g, '$1')
-    .trim()
-}
-
 function modelText(data: unknown): string {
   const body = (data ?? {}) as { content?: { type?: string; text?: string }[]; data?: unknown }
   const blocks = Array.isArray(body.content) ? body.content : []
@@ -330,18 +321,6 @@ const synthesize: ActionHandler<Env> = async ({ userId, params, tools }) => {
   return { success: true, data: { themes: themes.length, actions: actions.length } }
 }
 
-/** Accepts "owner/repo" or a github.com URL. */
-function parseRepo(input: unknown): { owner: string; repo: string } | null {
-  if (typeof input !== 'string') return null
-  const cleaned = input
-    .trim()
-    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
-    .replace(/\.git$/i, '')
-    .replace(/\/+$/, '')
-  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/.exec(cleaned)
-  return m ? { owner: m[1], repo: m[2] } : null
-}
-
 interface GithubPull {
   number?: unknown
   title?: unknown
@@ -382,6 +361,8 @@ const linkRepo: ActionHandler<Env> = async ({ userId, params, tools }) => {
   })
   if (!r.success) {
     console.warn('[linkRepo] github failed', target, r.error)
+    // A typo shouldn't lock the button: drop the cooldown, but the call still counts toward the cap.
+    await tools.update('boards', boardId, { sprint: { ...prev, fetches: prev.fetches + 1 } })
     return fail(`Couldn't read ${target.owner}/${target.repo} on GitHub. It has to be a public repo.`)
   }
   const raw = (Array.isArray(r.data) ? r.data : []) as GithubPull[]
