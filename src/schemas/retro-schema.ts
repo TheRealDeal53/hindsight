@@ -23,6 +23,8 @@ export const boardsSchema: CollectionSchema = {
     { name: 'summary', storage: 'text', interpretation: { kind: 'json' } },
     { name: 'synthCount', storage: 'number', interpretation: 'plain', default: 0 },
     { name: 'lastSynthAt', storage: 'number', interpretation: 'plain', default: 0 },
+    { name: 'sprint', storage: 'text', interpretation: { kind: 'json' } },
+    { name: 'recap', storage: 'text', interpretation: { kind: 'json' } },
   ],
   ownerField: 'facilitatorId',
   collaboratorsField: 'participants',

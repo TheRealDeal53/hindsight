@@ -9,7 +9,7 @@ import {
   useUserLookup,
   type RecordData,
 } from 'deepspace'
-import { Check, Copy, Link2, Sparkles, Trash2, X } from 'lucide-react'
+import { Check, Copy, GitPullRequest, Link2, Mail, RefreshCw, Sparkles, Trash2, X } from 'lucide-react'
 import { Button, ConfirmModal, Textarea, Tooltip, TooltipContent, TooltipTrigger, useToast } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { runAction } from '../../lib/actions-client'
@@ -17,6 +17,8 @@ import {
   COLUMNS,
   MAX_CARD_LENGTH,
   PHASES,
+  SPRINT_MAX_PRS,
+  SPRINT_WINDOW_DAYS,
   nextPhase,
   type ActionItem,
   type Board,
@@ -81,6 +83,7 @@ export function BoardRoom({ board }: { board: RecordData<Board> }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <BoardHeader board={board} isFacilitator={isFacilitator} peers={peers} cardCount={cards.records.length} />
+      <SprintPanel board={board} isFacilitator={isFacilitator} />
 
       {phase === 'write' && (
         <WritePhase boardId={boardId} myCards={myCards} hiddenElsewhere={hiddenElsewhere} onTyping={onTyping} />
@@ -242,6 +245,118 @@ function BoardHeader({
         confirmText="Delete board"
       />
     </header>
+  )
+}
+
+function SprintPanel({ board, isFacilitator }: { board: RecordData<Board>; isFacilitator: boolean }) {
+  const { error, warning } = useToast()
+  const [repo, setRepo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const sprint = board.data.sprint
+  const linked = sprint?.repo ?? null
+
+  async function link(value: string | null) {
+    setBusy(true)
+    try {
+      const r = await runAction<{ prs: number }>('linkRepo', { boardId: board.recordId, repo: value ?? '' })
+      if (value && r.prs === 0) warning(`No PRs merged in the last ${SPRINT_WINDOW_DAYS} days`)
+      setRepo('')
+    } catch (err) {
+      error('Could not load the repo', err instanceof Error ? err.message : undefined)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!linked) {
+    if (!isFacilitator) return null
+    return (
+      <form
+        className="mb-6 flex flex-col gap-2 rounded-xl border border-dashed border-border p-3 sm:flex-row sm:items-center"
+        data-testid="sprint-link"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (repo.trim()) void link(repo.trim())
+        }}
+      >
+        <p className="flex flex-1 items-center gap-2 text-sm text-muted-foreground">
+          <GitPullRequest className="size-4 shrink-0" />
+          Optional: link a public GitHub repo to show what shipped this sprint. Claude also uses it.
+        </p>
+        <div className="flex gap-2">
+          <input
+            aria-label="GitHub repo"
+            value={repo}
+            onChange={(e) => setRepo(e.target.value)}
+            placeholder="owner/repo"
+            className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30 sm:w-48"
+          />
+          <Button size="sm" type="submit" loading={busy} disabled={busy || !repo.trim()}>
+            Link
+          </Button>
+        </div>
+      </form>
+    )
+  }
+
+  const prs = sprint?.prs ?? []
+  const visible = showAll ? prs : prs.slice(0, 4)
+  return (
+    <section className="mb-6 rounded-xl border border-border bg-card p-4" data-testid="sprint-context">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <GitPullRequest className="size-4 shrink-0" />
+          <span className="truncate">
+            Shipped this sprint ·{' '}
+            <a className="underline-offset-2 hover:underline" href={`https://github.com/${linked}`} target="_blank" rel="noreferrer">
+              {linked}
+            </a>
+          </span>
+        </h2>
+        <div className="flex items-center gap-1">
+          <span className="font-mono-num mr-1 text-xs text-muted-foreground">
+            {prs.length >= SPRINT_MAX_PRS
+              ? `Latest ${prs.length} merged PRs`
+              : `${prs.length} PR${prs.length === 1 ? '' : 's'} merged in ${SPRINT_WINDOW_DAYS} days`}
+          </span>
+          {isFacilitator && (
+            <>
+              <Button variant="ghost" size="sm" className="h-7" aria-label="Refresh PRs" disabled={busy} onClick={() => void link(linked)}>
+                <RefreshCw />
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7" aria-label="Unlink repo" disabled={busy} onClick={() => void link(null)}>
+                <X />
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+      {prs.length > 0 && (
+        <ul className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          {visible.map((p) => (
+            <li key={p.number} className="flex min-w-0 gap-2">
+              <a
+                className="font-mono-num shrink-0 text-muted-foreground hover:text-foreground"
+                href={`https://github.com/${linked}/pull/${p.number}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                #{p.number}
+              </a>
+              <span className="truncate" title={p.title}>
+                {p.title}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {prs.length > 4 && (
+        <button type="button" className="mt-2 text-xs text-muted-foreground hover:text-foreground" onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show fewer' : `Show all ${prs.length}`}
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -515,8 +630,10 @@ function DiscussPhase({
   isFacilitator: boolean
   userId: string | null
 }) {
-  const { error, success } = useToast()
+  const { error, success, warning } = useToast()
   const [busy, setBusy] = useState(false)
+  const [mailing, setMailing] = useState(false)
+  const [confirmMail, setConfirmMail] = useState(false)
   const ranked = [...cards].sort((a, b) => (countFor.get(b.recordId) ?? 0) - (countFor.get(a.recordId) ?? 0))
   const byId = new Map(cards.map((c) => [c.recordId, c]))
   const themes = board.data.summary?.themes ?? []
@@ -529,6 +646,21 @@ function DiscussPhase({
       error('AI grouping failed', err instanceof Error ? err.message : undefined)
     } finally {
       setBusy(false)
+    }
+  }
+  async function emailRecap() {
+    setMailing(true)
+    try {
+      const r = await runAction<{ sent: number; testAccounts: number; missing: number }>('emailRecap', {
+        boardId: board.recordId,
+      })
+      if (r.sent > 0) success(`Recap emailed to ${r.sent} ${r.sent === 1 ? 'person' : 'people'}`)
+      else warning('Nobody on this board has a deliverable email address')
+    } catch (err) {
+      error('Recap not sent', err instanceof Error ? err.message : undefined)
+    } finally {
+      setMailing(false)
+      setConfirmMail(false)
     }
   }
   async function exportMd() {
@@ -546,12 +678,23 @@ function DiscussPhase({
               <Copy /> Copy summary
             </Button>
             {isFacilitator && (
+              <Button variant="outline" size="sm" onClick={() => setConfirmMail(true)} disabled={mailing} data-testid="email-recap">
+                <Mail /> Email recap
+              </Button>
+            )}
+            {isFacilitator && (
               <Button size="sm" onClick={() => void synthesize()} loading={busy} disabled={busy || cards.length < 2} data-testid="synthesize">
                 <Sparkles /> {themes.length ? 'Regroup with AI' : 'Group themes with AI'}
               </Button>
             )}
           </div>
         </div>
+        {board.data.recap?.recipients ? (
+          <p className="-mt-2 mb-4 text-xs text-muted-foreground" data-testid="recap-status">
+            Recap emailed to {board.data.recap.recipients} {board.data.recap.recipients === 1 ? 'person' : 'people'} at{' '}
+            {new Date(board.data.recap.sentAt).toLocaleTimeString()}
+          </p>
+        ) : null}
 
         {themes.length > 0 ? (
           <div className="space-y-5" data-testid="themes">
@@ -588,6 +731,16 @@ function DiscussPhase({
       </section>
 
       <ActionItems board={board} items={items} />
+      <ConfirmModal
+        open={confirmMail}
+        onClose={() => setConfirmMail(false)}
+        onConfirm={() => void emailRecap()}
+        loading={mailing}
+        variant="default"
+        title="Email the recap?"
+        description={`Everyone on the board (${(board.data.participants ?? []).length}) gets the ${themes.length ? 'themes' : 'top cards'} and committed action items at the email they signed in with. Pending AI suggestions are left out.`}
+        confirmText="Send recap"
+      />
     </div>
   )
 }

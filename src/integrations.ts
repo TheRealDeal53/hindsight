@@ -5,4 +5,6 @@ export const integrations: Record<
   google: { billing: 'user' },
   composio: { billing: 'user' },
   anthropic: { billing: 'developer' },
+  github: { billing: 'developer' },
+  email: { billing: 'developer' },
 }
