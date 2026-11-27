@@ -1,0 +1,80 @@
+[data-theme="paper"] {
+  color-scheme: light;
+  --color-background: #ffffff;
+  --color-foreground: #0a0a0a;
+  --color-card: #fafafa;
+  --color-card-foreground: #0a0a0a;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0a0a0a;
+  --color-primary: #171717;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f5f5f5;
+  --color-secondary-foreground: #0a0a0a;
+  --color-muted: #f5f5f5;
+  --color-muted-foreground: #525252;
+  --color-accent: #e5e5e5;
+  --color-accent-foreground: #0a0a0a;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e5e5e5;
+  --color-input: #e5e5e5;
+  --color-ring: #171717;
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.016);
+  --shadow-card-hover: 0 2px 8px 0 rgba(0, 0, 0, 0.032);
+  --color-shell: #fafafa;
+  --color-shell-panel: #ffffff;
+}
+
+[data-theme="dusk"] {
+  color-scheme: light;
+  --color-background: #f4efe6;
+  --color-foreground: #1f1a14;
+  --color-card: #fbf8f2;
+  --color-card-foreground: #1f1a14;
+  --color-popover: #fffdf8;
+  --color-popover-foreground: #1f1a14;
+  --color-primary: #b4441c;
+  --color-primary-foreground: #fffaf3;
+  --color-secondary: #ebe3d5;
+  --color-secondary-foreground: #1f1a14;
+  --color-muted: #ebe3d5;
+  --color-muted-foreground: #6b5f50;
+  --color-accent: #e4d9c6;
+  --color-accent-foreground: #1f1a14;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #ddd2bf;
+  --color-input: #d6c9b3;
+  --color-ring: #b4441c;
+  --radius: 0.6rem;
+  --shadow-card: 0 1px 2px 0 rgba(60, 40, 20, 0.06);
+  --shadow-card-hover: 0 4px 14px 0 rgba(60, 40, 20, 0.1);
+  --color-shell: #efe8dc;
+  --color-shell-panel: #fbf8f2;
+
+  --note-well: #dfe8d2;
+  --note-well-ink: #3d5a2a;
+  --note-improve: #f3dcd3;
+  --note-improve-ink: #8a3217;
+  --note-try: #d9e3ec;
+  --note-try-ink: #2c4a66;
+}
+
+body {
+  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+}
+.font-display {
+  font-family: 'Fraunces', ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+.font-mono-num {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(6px) rotate(-0.6deg); }
+  to { opacity: 1; transform: none; }
+}
+.note-in { animation: note-in 220ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .note-in { animation: none; } }
